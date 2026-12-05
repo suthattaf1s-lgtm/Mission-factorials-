@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Garden Adventure: สวนผักพิชิตแฟกทอเรียล</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--pn:#fffdf6;--tx:#25361f;--ac:#3f9b3f;--or:#f59e0b;--bd:#d9e8c8;--bad:#e5484d;--ok:#2e9e4f;--sf:#f1f7e6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--pn:#1f2b1c;--tx:#eaf5df;--bd:#3a5232;--sf:#2a3a26}}
+:root[data-theme=dark]{--pn:#1f2b1c;--tx:#eaf5df;--bd:#3a5232;--sf:#2a3a26}
+html,body{height:100%;margin:0;background:#9fd8ff;font-family:Prompt,system-ui,sans-serif;color:var(--tx);overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+#hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:6px;right:6px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;pointer-events:none}
+.ch{background:var(--pn);padding:4px 10px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 2px 0 var(--bd)}
+#info{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 112px);text-align:center;font-size:14px;font-weight:600;pointer-events:none}
+#info span{background:var(--pn);padding:3px 12px;border-radius:12px}
+#toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);background:var(--tx);color:var(--pn);padding:6px 14px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:6px 6px calc(env(safe-area-inset-bottom,0px) + 6px);display:flex;flex-direction:column;gap:6px;align-items:center}
+#seeds,.ac{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:var(--pn);padding:6px;border-radius:16px}
+.sd{width:40px;height:40px;font-size:22px;border-radius:12px;background:var(--sf)}
+.sd.on{outline:3px solid var(--or)}
+.ab{padding:8px 11px;border-radius:12px;background:var(--ac);color:#fff;font-weight:600;font-size:14px}
+.ab.g{background:var(--or);color:#2b1d00}
+#m{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;padding:10px}
+.cd{background:var(--pn);border-radius:20px;padding:16px;width:min(560px,100%);max-height:92%;overflow-y:auto;box-sizing:border-box}
+.r{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.tb{height:8px;border-radius:6px;background:var(--bd);margin:8px 0 2px;overflow:hidden}.tb i{display:block;height:100%;background:var(--or);width:100%}
+#tn{font-size:12px;text-align:right}
+.qq{font-size:19px;font-weight:600;margin:8px 0 12px;line-height:1.5}
+.op{display:block;width:100%;text-align:left;padding:11px 14px;margin:6px 0;border-radius:12px;background:var(--sf);border:2px solid var(--bd);font-size:17px}
+.op.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.op.no{background:var(--bad);color:#fff;border-color:var(--bad)}
+.fb{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--sf);line-height:1.6;font-size:15px}
+h2{margin:0 0 8px}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mc{padding:10px;border-radius:14px;background:var(--sf);text-align:left;font-size:13px;line-height:1.4}
+.mc.cur{outline:3px solid var(--or)}.mc.lk{opacity:.5}
+.big{font-size:28px;font-weight:800;margin:6px 0}
+</style></head><body>
+<div id="hud"><span class="ch">⭐ <b id="hs">0</b></span><span class="ch">🪙 <b id="hc">0</b></span><span class="ch">🧺 <b id="hb">0</b></span><span class="ch">🌱 <b id="hp">0</b></span><span class="ch" id="hg"></span></div>
+<div id="info"></div><div id="toast"></div>
+<div id="bar"><div id="seeds"></div><div class="ac">
+<button class="ab" onclick="act('plant')">🌱 ปลูก</button><button class="ab" onclick="act('water')">💧 รดน้ำ</button><button class="ab" onclick="act('fert')">🧪 ใส่ปุ๋ย</button><button class="ab" onclick="act('harvest')">✂️ เก็บเกี่ยว</button>
+<button class="ab g" onclick="openMissions()">📋 ภารกิจ</button><button class="ab g" onclick="openShop()">🛒 ร้าน</button><button class="ab g" id="sb" onclick="tgSnd()">🔊</button></div></div>
+<div id="m"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+/* ---------- math helpers & question generators ---------- */
+const F=n=>n<2?1:n*F(n-1),fm=n=>Number(n).toLocaleString('en-US');
+const ev=s=>Function('return '+s.replace(/(\d+)!/g,(_,n)=>F(+n)).replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-'))();
+const sub=s=>s.replace(/(\d+)!/g,(_,n)=>F(+n));
+const full=k=>Array.from({length:k},(_,j)=>k-j).join('×');
+const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const nd=(n,ex=[])=>{const st=Math.max(1,Math.round(n*.1)),c=[...ex,n+st,n-st,n*2,Math.round(n/2),n+1,n-1,n+2*st,n+3,n+5],r=[];for(const x of c){const v=fm(x);if(x>=0&&Number.isInteger(x)&&x!==n&&!r.includes(v))r.push(v);if(r.length==3)break}return r};
+const Q=(q,n,s,ex)=>({q,a:fm(n),d:nd(n,ex),s});
+const X=(pre,e,post='',ex,s)=>{const n=ev(e);return Q(pre+e+post,n,s||(/^\d+!$/.test(e)?`${e} = ${full(parseInt(e))} = ${fm(n)}`:`${e} = ${sub(e)} = ${fm(n)}`),ex)};
+const V='ค่าของ ',W=' เท่ากับเท่าใด';
+const EQ=(q,n,s,ex)=>Q(`จงหาค่า n จากสมการ ${q}`,n,s,ex);
+const GEN=[
+()=>[3,4,5,6,7].flatMap(n=>[{q:`${n}! เขียนในรูปการคูณได้ตรงกับข้อใด`,a:full(n),d:[Array.from({length:n},(_,j)=>j+1).join('+'),full(n-1),full(n)+'×0'],s:`${n}! = ${full(n)}`},{q:`${full(n+1)} เขียนในรูปแฟกทอเรียลได้ตรงกับข้อใด`,a:`${n+1}!`,d:[`${n}!`,`${n+2}!`,`${n+1}×${n+1}`],s:`${full(n+1)} = ${n+1}!`}]),
+()=>['3!','4!','5!','6!','7!','8!','9!','10!','2!×3!','3!+4!'].map(e=>X(V,e,W)),
+()=>[5,6,7,8,9].map(n=>{const t=Array.from({length:n},(_,j)=>j==2?'□':n-j);return Q(`${n}! = ${t.join('×')}  จงหาค่า □`,n-2,`${n}! = ${full(n)} ดังนั้น □ = ${n-2}`)}).concat(['3!×3!','4!×2!','5!÷3!','6!÷4!','2!+3!+4!'].map(e=>X(V,e,W))),
+()=>['0!','1!+0!','5!+0!','3!×0!','4!÷0!','(0!+1!)×3!','0!+1!+2!+3!','6!÷(0!×5!)','0!×7!','2!+0!+0!'].map(e=>X(V,e,W,e=='0!'?[0]:[],e=='0!'?'0! = 1 ตามนิยามของแฟกทอเรียล':0)),
+()=>[6,7,8,9,10].map(n=>Q(`${n}! = ${n}×□!  จงหาค่า □`,n-1,`n! = n(n−1)! ดังนั้น ${n}! = ${n}×${n-1}! จึง □ = ${n-1}`)).concat([5,6,7,8,9].map(k=>X(V,`${k}!÷${k-1}!`,W,[],`${k}!÷${k-1}! = ${k}×${k-1}!÷${k-1}! = ${k}`))),
+()=>['3!+4!|5!|4!×2!|6!÷2!','4!+2!|3!×3!|5!÷2!|2!×5','2!×6!|7!÷2!|5!×4|8!÷4!','6!÷4!|5!÷4!|4!÷3!|3!×2!','5!+5!|6!÷4|4!×11|3!×50','7!÷6!|3!+3!|2!×3|4!÷6','4!×5!|6!×3|3!×7!|8!÷10','9!÷8!|5!÷4!|3!+4!|2!×2!×2!','10!÷9!|4!+5!|3!×5|2!×3!×4!','6!÷5!|2!×2!|3!−1!|1!+0!'].map((t,i)=>{const e=t.split('|'),v=e.map(ev),mx=i%2==0,b=v.indexOf(mx?Math.max(...v):Math.min(...v));return{q:`ข้อใดมีค่า${mx?'มากที่สุด':'น้อยที่สุด'}`,a:e[b],d:e.filter((_,k)=>k!=b),s:e.map((x,k)=>`${x} = ${fm(v[k])}`).join(', ')+` ดังนั้นตอบ ${e[b]}`}}),
+()=>[5,6,7,8,9].map(a=>Q(`ถ้า ${a}!+${a-1}! = ${a-1}!×□ แล้ว □ เท่ากับเท่าใด`,a+1,`${a}!+${a-1}! = ${a}×${a-1}!+${a-1}! = ${a-1}!(${a}+1) จึง □ = ${a+1}`)).concat([6,7,8,9,10].map(a=>Q(`ถ้า ${a}!−${a-1}! = ${a-1}!×□ แล้ว □ เท่ากับเท่าใด`,a-1,`${a}!−${a-1}! = ${a}×${a-1}!−${a-1}! = ${a-1}!(${a}−1) จึง □ = ${a-1}`))),
+()=>[[7,5],[9,6],[10,8],[11,9],[12,10]].map(([a,b])=>{const p=Array.from({length:a-b},(_,j)=>a-j).join('×');return X(V,`${a}!÷${b}!`,W,[],`${a}!÷${b}! = ${p}×${b}!÷${b}! = ${p} = ${fm(ev(`${a}!÷${b}!`))}`)}).concat([[9,7],[10,8],[8,6],[12,10],[11,9]].map(([a,b])=>X(V,`${a}!÷(${b}!×2!)`,W))),
+()=>['5!+4!−3!','6!÷3!+2!','4!×3!−5!','(4!+2!)×3!','7!÷5!×3!','3!×4!÷2!','6!−5!×4','(5!+4!)÷6','2!×3!×4!','(6!−5!)÷5!'].map(e=>X(V,e,W)),
+()=>[['n!=120',5,'120 = 5×4×3×2×1 = 5!'],['n!=720',6,'720 = 6×5×4×3×2×1 = 6!'],['n!=5,040',7,'5,040 = 7! จึง n = 7'],['n!=24',4,'24 = 4×3×2×1 = 4!'],['n!=40,320',8,'40,320 = 8! จึง n = 8'],['n!÷(n−1)!=7',7,'n!÷(n−1)! = n จึง n = 7'],['(n+1)!÷n!=9',8,'(n+1)!÷n! = n+1 = 9 จึง n = 8'],['n!=6×5!',6,'6×5! = 6! จึง n = 6'],['n!÷(n−2)!=42',7,'n(n−1) = 42 = 7×6 จึง n = 7'],['(n+2)!÷n!=30',4,'(n+2)(n+1) = 30 = 6×5 จึง n = 4']].map(a=>EQ(...a)),
+()=>[[9,7,4,3],[10,8,6,5],[8,6,7,6],[9,7,3,2],[10,8,5,4],[11,9,10,9],[7,5,6,5],[12,10,4,3],[9,6,8,7],[10,7,9,8]].map(([a,b,c,d])=>X(V,`(${a}!÷${b}!)÷(${c}!÷${d}!)`,W)),
+()=>[['n!÷(n−3)!=60',5,'n(n−1)(n−2) = 60 = 5×4×3 จึง n = 5'],['(n+1)!−n!=96',4,'(n+1)!−n! = n×n! = 96 ; n=4 → 4×24 = 96'],['n!÷(n−2)!=90',10,'n(n−1) = 90 = 10×9 จึง n = 10'],['(n+1)!÷(n−1)!=56',7,'(n+1)n = 56 = 8×7 จึง n = 7'],['(n+2)!÷n!=72',7,'(n+2)(n+1) = 72 = 9×8 จึง n = 7'],['n!÷(n−3)!=210',7,'n(n−1)(n−2) = 210 = 7×6×5 จึง n = 7'],['(n−1)!÷(n−3)!=30',7,'(n−1)(n−2) = 30 = 6×5 จึง n = 7'],['(n+3)!÷(n+1)!=42',4,'(n+3)(n+2) = 42 = 7×6 จึง n = 4'],['n!÷(n−2)!=132',12,'n(n−1) = 132 = 12×11 จึง n = 12'],['(n+1)!÷(n−2)!=120',5,'(n+1)n(n−1) = 120 = 6×5×4 จึง n = 5']].map(a=>EQ(...a)),
+()=>['(6!÷4!)+(5!÷3!)','(7!÷5!)×(4!÷3!)','(8!÷7!)+(7!÷6!)+(6!÷5!)','(6!−5!)÷(4!+1!)','(7!÷6!)×(6!÷5!)×(5!÷4!)','(9!÷8!)−(5!÷4!)','(10!÷9!)×3!','(4!+3!+2!)÷(2!×2!)','(6!÷5!)+(4!÷3!)×2!','(5!−4!)÷(3!×2!)'].map(e=>X('คำนวณ ',e,'')),
+()=>{const o=(t,n,s,ex)=>Q(t,n,s,ex);return[4,5,6,7,8].map(k=>o(`เรียงผักสวนครัว ${k} ชนิดเป็นแถวเดียว ได้กี่วิธี`,F(k),`เรียงสลับ ${k} สิ่ง = ${k}! = ${full(k)} = ${fm(F(k))}`,[F(k-1),F(k+1)])).concat([o('เรียงผัก 5 ชนิดเป็นแถว โดยให้มะเขือเทศอยู่หัวแถวเสมอ ได้กี่วิธี',24,'ตรึงมะเขือเทศไว้หัวแถว เหลือเรียง 4 ชนิด = 4! = 24',[120,5]),o('เรียงผัก 6 ชนิดเป็นแถว โดยให้ฟักทองอยู่ท้ายแถวเสมอ ได้กี่วิธี',120,'ตรึงฟักทองไว้ท้ายแถว เหลือเรียง 5 ชนิด = 5! = 120',[720,6]),o('เรียงผัก 7 ชนิดเป็นแถว โดยให้พริกกับแครอทอยู่ติดกันเสมอ ได้กี่วิธี',1440,'มัดพริก+แครอทเป็น 1 กลุ่ม เรียง 6 หน่วย = 6! = 720 ; สลับในกลุ่มได้ 2! = 2 ; รวม 720×2 = 1,440',[720,5040]),o('ปลูกผัก 4 ชนิดในแปลงติดกัน 4 แปลง โดยคะน้าห้ามอยู่แปลงแรก ได้กี่วิธี',18,'ทั้งหมด 4! = 24 ; คะน้าอยู่แปลงแรก 3! = 6 ; ห้ามอยู่แปลงแรก 24−6 = 18',[24,6]),o('เรียงผัก 6 ชนิดเป็นแถว โดยให้กะหล่ำปลีกับผักกาดอยู่ติดกันเสมอ ได้กี่วิธี',240,'มัดสองชนิดเป็น 1 กลุ่ม เรียง 5 หน่วย = 5! = 120 ; สลับในกลุ่ม 2! = 2 ; รวม 240',[120,720])])},
+()=>['(7!÷5!)+(6!÷4!)','10!÷(7!×3!)','5!÷(3!×2!)×0!','(8!÷6!)−(6!÷5!)×2','(4!×3!)÷(2!×3)','(6!+6!)÷4!','(5!÷4!)+(5!÷3!)+(5!÷2!)'].map(e=>X('คำนวณ ',e,'')).concat([['n!=20×(n−2)!',5,'n! = n(n−1)(n−2)! จึง n(n−1) = 20 = 5×4 ดังนั้น n = 5'],['(n+1)!÷(n−1)!=42',6,'(n+1)n = 42 = 7×6 จึง n = 6'],['n!÷(n−2)!=56',8,'n(n−1) = 56 = 8×7 จึง n = 8']].map(a=>EQ(...a)))
+];
+const build=m=>GEN[m]().map(o=>{const opts=sh([o.a,...o.d]);return{q:o.q,o:opts,a:o.a,s:o.s}});
+/* ---------- data ---------- */
+const MT=[['เริ่มต้นปลูกผัก 🌱',1],['แปลงผักบุ้งมหัศจรรย์ 🥬',1],['สวนแครอทตัวเลข 🥕',1],['โรงเรือนผักกาด 🥗',2],['สวนคะน้าพาเพลิน 🌿',2],['แปลงมะเขือเทศสีแดง 🍅',2],['สวนพริกมหัศจรรย์ 🌶️',2],['โรงเรือนแตงกวา 🥒',3],['สวนกะหล่ำปลี 🥬',3],['ฟาร์มฟักทองยักษ์ 🎃',3],['สวนผักหลากสี 🌈',4],['โรงเพาะชำอัจฉริยะ 🪴',4],['สวนผักแห่งการคำนวณ 🧮',4],['ตลาดเกษตรกรนักคำนวณ 🧺',5],['เจ้าของสวนผักแฟกทอเรียล 👑',5]];
+const CR=[['ผักบุ้ง','🥬',0x6fcf5a,'l'],['คะน้า','🥦',0x2f8f3f,'l'],['กะหล่ำปลี','🥬',0xbfe8a0,'c'],['แครอท','🥕',0xff8a1f,'k'],['มะเขือเทศ','🍅',0xe53935,'s'],['พริก','🌶️',0xd32f2f,'p'],['แตงกวา','🥒',0x4caf50,'y'],['ผักกาด','🥗',0x9be37a,'f'],['ฟักทอง','🎃',0xff9800,'u']];
+const SHOP=[['flower','🌸','ดอกไม้',80],['pot','🪴','กระถาง',100],['fence','🪵','รั้วไม้',150],['tree','🌳','ต้นไม้',250]];
+const REW=['pot','tree','flower','fence','flower','tree','pot'];
+const ENC=['ไม่เป็นไร! ผักยังต้องใช้เวลาเติบโต เราก็เรียนรู้ไปทีละขั้นนะ','เกือบถูกแล้ว! ลองศึกษาวิธีคิดแล้วมาสู้กันต่อ','ความผิดพลาดเป็นปุ๋ยชั้นดีของการเรียนรู้!','อีกนิดเดียว สวนของเราก็จะเติบโตแล้ว!'];
+const rk=s=>s>=13500?'ราชันแห่งสวนแฟกทอเรียล 👑':s>=7500?'นักปลูกผักมือโปร 🧑‍🌾':'นักปลูกผักฝึกหัด 🌱';
+const S0=()=>({score:0,coins:0,basket:0,planted:0,done:Array(15).fill(0),ms:Array(15).fill(0),right:0,wrong:0,plots:Array.from({length:12},()=>({c:-1,p:0})),decor:[],sel:0,seed:0});
+let S;try{S=Object.assign(S0(),JSON.parse(localStorage.getItem('gaf1')||'{}'))}catch(e){S=S0()}
+const save=()=>{try{localStorage.setItem('gaf1',JSON.stringify(S))}catch(e){}};
+const doneN=()=>S.done.reduce((a,b)=>a+b,0),pu=()=>4+Math.min(8,doneN()),cu=()=>Math.min(9,1+doneN());
+/* ---------- sound ---------- */
+let AC,snOn=true;
+const ino=()=>{if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC&&AC.state=='suspended')AC.resume()};
+const tn=(f,d=.15,t='sine',s=0,v=.12)=>{if(!AC||!snOn)return;const o=AC.createOscillator(),g=AC.createGain(),T=AC.currentTime+s;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,T);g.gain.exponentialRampToValueAtTime(.001,T+d);o.connect(g);g.connect(AC.destination);o.start(T);o.stop(T+d)};
+const nz=()=>{const b=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()-.5;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type='highpass';f.frequency.value=2500;g.gain.setValueAtTime(.18,AC.currentTime);g.gain.linearRampToValueAtTime(0,AC.currentTime+.5);s.buffer=b;s.connect(f);f.connect(g);g.connect(AC.destination);s.start()};
+const snd=k=>{ino();if(!AC||!snOn)return;if(k=='ok')[523,659,784].forEach((f,i)=>tn(f,.2,'sine',i*.09));else if(k=='bad')tn(180,.35,'triangle');else if(k=='done')[523,659,784,1047].forEach((f,i)=>tn(f,.3,'sine',i*.12));else if(k=='harv'){tn(700,.1,'square',0,.06);tn(900,.12,'square',.08,.06)}else if(k=='plant')tn(300,.12,'triangle');else if(k=='water')nz()};
+setInterval(()=>{if(snOn&&AC&&Math.random()<.6){const f=2000+Math.random()*1500;tn(f,.08,'sine',0,.04);tn(f*1.2,.08,'sine',.1,.04)}},3500);
+const tgSnd=()=>{ino();snOn=!snOn;$('#sb').textContent=snOn?'🔊':'🔇'};
+/* ---------- 3D scene ---------- */
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;
+R.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none';document.body.prepend(R.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x9fd8ff);sc.fog=new THREE.Fog(0x9fd8ff,35,70);
+const cam=new THREE.PerspectiveCamera(45,1,.1,100);
+sc.add(new THREE.HemisphereLight(0xffffff,0x88aa66,.85));
+const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(8,14,6);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);Object.assign(dl.shadow.camera,{left:-16,right:16,top:16,bottom:-16});sc.add(dl);
+const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Cy=(r,h,s=16)=>new THREE.CylinderGeometry(r,r,h,s),Co=(r,h,s=8)=>new THREE.ConeGeometry(r,h,s),Sp=r=>new THREE.SphereGeometry(r,14,10);
+const M=(g,c,x=0,y=0,z=0,p=sc)=>{const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m};
+M(B(60,.2,60),0x6cc04a,0,-.1,0);
+for(let x=-5.2;x<=5.3;x+=1.3){M(B(.15,.9,.15),0xb07a3f,x,.45,-4.6);if(Math.abs(x)>1.4)M(B(.15,.9,.15),0xb07a3f,x,.45,4.6)}
+for(let z=-3.3;z<=3.4;z+=1.3){M(B(.15,.9,.15),0xb07a3f,-5.2,.45,z);M(B(.15,.9,.15),0xb07a3f,5.2,.45,z)}
+M(B(10.4,.1,.08),0xc8924f,0,.65,-4.6);M(B(3.8,.1,.08),0xc8924f,-3.3,.65,4.6);M(B(3.8,.1,.08),0xc8924f,3.3,.65,4.6);M(B(.08,.1,9.2),0xc8924f,-5.2,.65,0);M(B(.08,.1,9.2),0xc8924f,5.2,.65,0);
+M(Cy(2.15,.08,28),0xb8a58a,-8.5,.02,1);M(Cy(1.9,.1,28),0x4aa8e8,-8.5,.05,1);
+M(B(2.4,1.8,2),0xc98a4b,8.5,.9,-3);const rf=M(Co(1.9,1,4),0xb23a3a,8.5,2.3,-3);rf.rotation.y=Math.PI/4;
+const tree=(x,z,s=1)=>{M(Cy(.2*s,1.4*s,8),0x7a4a26,x,.7*s,z);M(Sp(1*s),0x3a9a3a,x,2*s,z)};
+tree(-9,-7);tree(9,6);tree(0,-9);tree(-4,-9.5,.8);tree(12,-1,1.2);
+const PX=i=>((i%4)-1.5)*2.1,PZ=i=>(Math.floor(i/4)-1)*2.1;
+const pm=[],cg=[];
+for(let i=0;i<12;i++){const m=M(B(1.8,.3,1.8),0x7a4a26,PX(i),.15,PZ(i));m.userData.i=i;pm.push(m);const g=new THREE.Group();g.position.set(PX(i),.3,PZ(i));sc.add(g);cg.push(g)}
+const refreshPlots=()=>pm.forEach((m,i)=>m.material.color.setHex(i<pu()?0x7a4a26:0x93c96b));
+const ring=new THREE.Mesh(new THREE.RingGeometry(1.15,1.3,4),new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.rotation.z=Math.PI/4;sc.add(ring);
+const setRing=()=>ring.position.set(PX(S.sel),.33,PZ(S.sel));
+function mkCrop(i){const g=cg[i];while(g.children.length)g.remove(g.children[0]);const p=S.plots[i];if(p.c<0)return;const c=CR[p.c],lc=['l','c','f'].includes(c[3])?c[2]:0x3c9a3c,h=new THREE.Group();
+for(let k=0;k<5;k++){const l=M(Co(.22,.8,6),lc,Math.cos(k*1.256)*.28,.4,Math.sin(k*1.256)*.28,h);l.rotation.z=Math.cos(k*1.256)*.5;l.rotation.x=-Math.sin(k*1.256)*.5}
+const fr=new THREE.Group(),t=c[3];
+if(t=='c')M(Sp(.45),c[2],0,.4,0,fr);else if(t=='s')[[.3,.5,0],[-.25,.4,.2],[0,.35,-.3]].forEach(a=>M(Sp(.17),c[2],...a,fr));else if(t=='p')[[.3,.4,0],[-.25,.35,.2],[0,.45,-.3]].forEach(a=>{const m=M(Co(.07,.4,6),c[2],...a,fr);m.rotation.x=Math.PI});else if(t=='y')[[.3,.25,0],[-.3,.2,.2]].forEach(a=>{const m=M(Cy(.1,.55,8),c[2],...a,fr);m.rotation.z=1.2});else if(t=='k'){const m=M(Co(.18,.6,8),c[2],0,.2,0,fr);m.rotation.x=Math.PI}else if(t=='u'){const m=M(Sp(.5),c[2],0,.3,.1,fr);m.scale.y=.7}else if(t=='f'){const m=M(Sp(.5),c[2],0,.2,0,fr);m.scale.y=.45}
+fr.visible=false;h.add(fr);h.userData.fr=fr;g.add(h)}
+/* decor */
+const sl=i=>{let x=((i*.618)%1-.5)*22,z=(((i*.382+.3)%1)-.5)*17;if(Math.abs(x)<6&&Math.abs(z)<5.4)z=(z<0?-1:1)*(5.6+Math.abs(z)%2.4);return[x,z]};
+function addDecor(t,idx){const[x,z]=sl(idx),g=new THREE.Group();g.position.set(x,0,z);sc.add(g);
+if(t=='fence'){M(B(.12,.8,.12),0xb07a3f,-.6,.4,0,g);M(B(.12,.8,.12),0xb07a3f,.6,.4,0,g);M(B(1.3,.1,.07),0xc8924f,0,.6,0,g);M(B(1.3,.1,.07),0xc8924f,0,.3,0,g)}
+else if(t=='pot'){M(Cy(.3,.4,12),0xc9673a,0,.2,0,g);M(Sp(.3),0x4caf50,0,.6,0,g)}
+else if(t=='flower'){const c=[0xff5c8a,0xffd23f,0xb06bff,0xff8a3d][idx%4];M(Cy(.03,.6,6),0x3c9a3c,0,.3,0,g);M(Sp(.18),c,0,.68,0,g);M(Sp(.08),0xfff2a0,0,.8,0,g)}
+else{M(Cy(.15,1,8),0x7a4a26,0,.5,0,g);M(Sp(.7),0x45a845,0,1.4,0,g)}}
+S.decor.forEach((t,i)=>addDecor(t,i));
+/* character */
+const ch=new THREE.Group();sc.add(ch);
+M(Cy(.28,.6,12),0x3b82f6,0,.75,0,ch);M(Sp(.26),0xffd0a8,0,1.25,0,ch);M(Cy(.42,.04,16),0xf0c850,0,1.45,0,ch);M(Cy(.22,.18,12),0xf0c850,0,1.55,0,ch);
+const lg=[-.12,.12].map(x=>{const l=M(B(.14,.45,.14),0x2f5fbf,x,.3,0,ch);l.geometry.translate(0,-.15,0);l.position.y=.45;return l}),
+ar=[-.36,.36].map(x=>{const a=M(B(.1,.45,.1),0xffd0a8,x,.95,0,ch);a.geometry.translate(0,-.15,0);return a});
+let tx=0,tz=3.4;ch.position.set(0,0,3.4);
+/* camera & input */
+let A=0,D=17,asp=1;const el=.85;
+function rs(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);asp=w/h;cam.aspect=asp;D=17*Math.min(1.9,Math.max(1,.95/asp));cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();
+const rc=new THREE.Raycaster(),mv=new THREE.Vector2();let dn=null,mvd=0,lx=0;
+R.domElement.addEventListener('pointerdown',e=>{ino();dn=e;lx=e.clientX;mvd=0});
+R.domElement.addEventListener('pointermove',e=>{if(!dn)return;mvd+=Math.abs(e.clientX-lx);A-=(e.clientX-lx)*.006;lx=e.clientX});
+R.domElement.addEventListener('pointerup',e=>{if(dn&&mvd<8){mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,cam);const h=rc.intersectObjects(pm)[0];if(h)pick(h.object.userData.i)}dn=null});
+function pick(i){S.sel=i;tx=PX(i);tz=PZ(i)+1.4;setRing();hud()}
+let last=performance.now();
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1e3);last=t;
+const dx=tx-ch.position.x,dz=tz-ch.position.z,d=Math.hypot(dx,dz),wk=d>.05;
+if(wk){const s=Math.min(d,4*dt);ch.position.x+=dx/d*s;ch.position.z+=dz/d*s;ch.rotation.y=Math.atan2(dx,dz)}
+const sw=wk?Math.sin(t*.012)*.7:0;lg[0].rotation.x=sw;lg[1].rotation.x=-sw;ar[0].rotation.x=-sw;ar[1].rotation.x=sw;ch.position.y=wk?Math.abs(Math.sin(t*.012))*.06:0;
+for(let i=0;i<12;i++){const h=cg[i].children[0];if(!h)continue;const p=S.plots[i],k=p.p==0?.25:.4+.6*Math.min(1,p.p);h.scale.lerp(new THREE.Vector3(k,k,k),.12);h.userData.fr.visible=p.p>=1;if(p.p>=1)h.rotation.y=Math.sin(t*.002)*.1}
+ring.material.opacity=1;ring.scale.setScalar(1+Math.sin(t*.006)*.04);
+cam.position.set(D*Math.sin(A)*Math.cos(el),D*Math.sin(el),D*Math.cos(A)*Math.cos(el));cam.lookAt(0,0,.5);R.render(sc,cam)}
+/* ---------- HUD & garden actions ---------- */
+let tt;const toast=s=>{const e=$('#toast');e.textContent=s;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,1800)};
+function hud(){$('#hs').textContent=fm(S.score);$('#hc').textContent=fm(S.coins);$('#hb').textContent=S.basket;$('#hp').textContent=S.plots.filter(p=>p.c>=0).length;$('#hg').textContent=`สวนสมบูรณ์ ${Math.round(doneN()/15*100)}%`;
+if(S.seed>=cu())S.seed=0;$('#seeds').innerHTML=CR.slice(0,cu()).map((c,i)=>`<button class="sd${i==S.seed?' on':''}" title="${c[0]}" onclick="S.seed=${i};hud()">${c[1]}</button>`).join('');
+const p=S.plots[S.sel];$('#info').innerHTML=`<span>แปลง ${S.sel+1}${S.sel>=pu()?' 🔒':''} : ${p.c<0?'ว่าง · เมล็ดที่เลือก '+CR[S.seed][0]:CR[p.c][0]+' '+Math.round(Math.min(1,p.p)*100)+'%'+(p.p>=1?' พร้อมเก็บ!':'')}</span>`}
+function act(t){ino();const i=S.sel,p=S.plots[i];if(i>=pu())return toast('แปลงนี้ยังล็อก ผ่านภารกิจเพื่อปลดล็อก 🔒');
+if(t=='plant'){if(p.c>=0)return toast('แปลงนี้มีผักแล้ว');p.c=S.seed;p.p=0;S.planted++;mkCrop(i);snd('plant');toast(`ปลูก${CR[S.seed][0]}แล้ว 🌱`)}
+else{if(p.c<0)return toast('ยังไม่ได้ปลูกผักในแปลงนี้');
+if(t=='harvest'){if(p.p<1)return toast('ยังไม่พร้อมเก็บ รดน้ำและใส่ปุ๋ยต่อนะ');toast(`เก็บ${CR[p.c][0]} ${CR[p.c][1]} +20 🪙`);S.basket++;S.coins+=20;p.c=-1;p.p=0;mkCrop(i);snd('harv')}
+else{if(p.p>=1)return toast('โตเต็มที่แล้ว เก็บเกี่ยวได้เลย!');p.p=Math.min(1,p.p+.34);snd(t=='water'?'water':'plant');toast(t=='water'?'รดน้ำแล้ว 💧':'ใส่ปุ๋ยแล้ว 🧪')}}
+save();hud()}
+function openShop(){ino();modal(`<h2>🛒 ร้านตกแต่งสวน</h2><p>เหรียญ 🪙 ${fm(S.coins)} (ได้จากการตอบถูกและเก็บเกี่ยวผัก)</p>${SHOP.map((s,i)=>`<button class="op" onclick="buy(${i})">${s[1]} ${s[2]} — ${s[3]} 🪙 (มี ${S.decor.filter(d=>d==s[0]).length})</button>`).join('')}<button class="ab" onclick="closeM()">ปิด</button>`)}
+function buy(i){const s=SHOP[i];if(S.coins<s[3]){toast('เหรียญไม่พอ ไปตอบโจทย์เพิ่มนะ');return}S.coins-=s[3];addDecor(s[0],S.decor.length);S.decor.push(s[0]);save();hud();snd('harv');openShop();toast(`ตกแต่งสวนด้วย${s[2]}แล้ว ${s[1]}`)}
+/* ---------- missions & quiz ---------- */
+const modal=h=>{$('#m').innerHTML='<div class="cd">'+h+'</div>';$('#m').style.display='flex'},closeM=()=>{clearInterval(TM);$('#m').style.display='none'};
+let TM,Qs=[],qi=0,cm=0,tl=60,mr=0;
+function openMissions(){ino();const cur=S.done.indexOf(0);modal(`<h2>📋 ภารกิจทั้งหมด 15 Missions</h2><div class="mg">${MT.map((m,i)=>`<button class="mc${i==cur?' cur':''}${cur>=0&&i>cur?' lk':''}" onclick="${i==cur?`startM(${i})`:'void 0'}"><b>Mission ${i+1}</b><br>${m[0]}<br>${'⭐'.repeat(m[1])}<br>${S.done[i]?'✅ '+S.ms[i]+'/1,000':i==cur?'▶ เล่นเลย':'🔒 ล็อก'}</button>`).join('')}</div><p><button class="ab" onclick="closeM()">ปิด</button> ${cur<0?'<button class="ab g" onclick="showEnd()">ดูสรุปผล</button>':''}</p>`)}
+function startM(m){cm=m;Qs=build(m);qi=0;mr=0;S.ms[m]=0;showQ()}
+function showQ(){clearInterval(TM);const q=Qs[qi];tl=60;
+modal(`<div class="r"><b>Mission ${cm+1}: ${MT[cm][0]}</b><span>ข้อ ${qi+1}/10 ${'⭐'.repeat(MT[cm][1])}</span></div><div class="tb"><i id="tf"></i></div><div id="tn">เหลือ 60 วินาที</div><p class="qq">${q.q}</p>${q.o.map((o,k)=>`<button class="op" onclick="ans(${k})">${'ABCD'[k]}. ${o}</button>`).join('')}<div id="fb"></div>`);
+TM=setInterval(()=>{tl-=.25;$('#tf').style.width=Math.max(0,tl/60*100)+'%';$('#tn').textContent=`เหลือ ${Math.ceil(Math.max(0,tl))} วินาที`;if(tl<=0)ans(-1)},250)}
+function ans(k){clearInterval(TM);const q=Qs[qi],ci=q.o.indexOf(q.a),ok=k>=0&&k==ci;
+document.querySelectorAll('.op').forEach((b,j)=>{b.disabled=true;if(j==ci)b.classList.add('ok');else if(j==k)b.classList.add('no')});
+if(ok){S.score+=100;S.coins+=100;S.ms[cm]+=100;S.right++;mr++;snd('ok')}else{S.wrong++;snd('bad')}
+const last=qi==9;
+$('#fb').innerHTML=`<div class="fb">${ok?'<b style="color:var(--ok)">Correct! +100 คะแนน 🎉</b>':`<b style="color:var(--bad)">${k<0?'⏰ หมดเวลา! ':''}คำตอบที่ถูกต้องคือ ${q.a}</b>`}<br><b>วิธีคิด:</b> ${q.s}${ok?'':'<br>💪 '+ENC[Math.floor(Math.random()*4)]}</div><p><button class="ab" onclick="${last?'finM()':'qi++;showQ()'}">${last?'ดูผลภารกิจ 🏁':'ข้อถัดไป ▶'}</button></p>`;save();hud()}
+function finM(){S.done[cm]=1;let rw;if(cm<8){rw=`ได้รับเมล็ดพันธุ์ใหม่ ${CR[Math.min(8,cm+1)][1]} ${CR[Math.min(8,cm+1)][0]} และปลดล็อกแปลงดินเพิ่ม 1 แปลง`}else{const t=REW[cm-8],s=SHOP.find(x=>x[0]==t);addDecor(t,S.decor.length);S.decor.push(t);rw=`ได้รับของตกแต่งฟรี ${s[1]} ${s[2]} และปลดล็อกแปลงดินเพิ่ม`}
+refreshPlots();save();hud();snd('done');
+modal(`<h2>Mission Complete! 🎉</h2><div class="big">${S.ms[cm]} / 1,000</div><p>ตอบถูก ${mr}/10 ข้อ · คะแนนสะสม ${fm(S.score)}</p><p>🎁 ${rw}</p><p>${cm<14?'<button class="ab g" onclick="openMissions()">ภารกิจถัดไป ▶</button>':'<button class="ab g" onclick="showEnd()">ดูสรุปผลสวน 👑</button>'} <button class="ab" onclick="closeM()">กลับสวน</button></p>`)}
+function showEnd(){R.render(sc,cam);let img='';try{img=R.domElement.toDataURL('image/jpeg',.7)}catch(e){}
+modal(`<h2>Garden Complete! 🌻</h2>${img?`<img src="${img}" alt="สวนของฉัน" style="width:100%;border-radius:14px">`:''}<div class="big">${fm(S.score)} / 15,000</div><p>🏅 ${rk(S.score)}</p><p>✅ ตอบถูก ${S.right}/150 ข้อ · ❌ ผิดหรือหมดเวลา ${S.wrong} ข้อ</p><p style="font-size:13px;line-height:1.7">${MT.map((m,i)=>`M${i+1}: ${S.ms[i]}`).join(' · ')}</p><p><button class="ab g" onclick="if(confirm)localStorage.removeItem('gaf1');location.reload()">🔄 เริ่มเกมใหม่</button> <button class="ab" onclick="closeM()">กลับสวน</button></p>`)}
+refreshPlots();for(let i=0;i<12;i++)mkCrop(i);pick(S.sel);ch.position.set(tx,0,tz);hud();requestAnimationFrame(loop);
+</script></body></html>
